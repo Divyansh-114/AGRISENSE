@@ -1,4 +1,4 @@
-# AGRISENSE frontend
+# AGRISENSE 
 
 AGRISENSE is an agricultural advisory interface for exploring crop recommendations, submitting leaf images for disease detection and monitoring soil conditions. This repository contains the React frontend, service adapters and mock datasets. Models and live data are served by a separate backend when configured.
 
