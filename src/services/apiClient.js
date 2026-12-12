@@ -1,32 +1,35 @@
-const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+import { useEffect, useState } from 'react'
 
-const apiClient = async (endpoint, options = {}) => {
-  const url = `${baseURL}${endpoint}`;
-  
-  const defaultOptions = {
-    headers: {
-      'Content-Type': 'application/json',
-      // 'Authorization': `Bearer ${localStorage.getItem('token')}`
-    },
-  };
-  
-  const mergedOptions = { ...defaultOptions, ...options };
-  
-  if (options.body instanceof FormData) {
-    delete mergedOptions.headers['Content-Type'];
-  }
+export default async function api(path, body, signal) {
+  const form = body instanceof FormData
+  const timeout = AbortSignal.timeout(55000)
+  const res = await fetch('/api/' + path, {
+    method: body ? 'POST' : 'GET',
+    signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
+    headers: body && !form ? { 'Content-Type': 'application/json' } : {},
+    body: form ? body : JSON.stringify(body),
+  })
+  const json = await res.json().catch(() => null)
+  if (!res.ok || !json || !('data' in json))
+    throw new Error(json?.message || 'Unable to load data. Try again shortly.')
+  return json.data
+}
 
-  try {
-    const response = await fetch(url, mergedOptions);
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `API request failed with status ${response.status}`);
+export function useData(path) {
+  const [request, setRequest] = useState({})
+  const [count, retry] = useState(0)
+  useEffect(() => {
+    if (!path) return
+    const controller = new AbortController()
+    const save = (state) => {
+      if (!controller.signal.aborted) setRequest({ path, count, ...state })
     }
-    return await response.json();
-  } catch (error) {
-    console.error('API Client Error:', error);
-    throw error;
-  }
-};
-
-export default apiClient;
+    api(path, undefined, controller.signal).then(
+      (data) => save({ data }),
+      (e) => save({ error: e.message }),
+    )
+    return () => controller.abort()
+  }, [path, count])
+  const ready = path && request.path === path && request.count === count
+  return { ...(ready ? request : {}), loading: !!path && !ready, retry: () => retry((x) => x + 1) }
+}

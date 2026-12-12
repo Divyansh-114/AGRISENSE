@@ -1,0 +1,10 @@
+.local
+.env*
+models
+docs
+tests
+playwright-report
+test-results
+.github
+README.md
+*.log

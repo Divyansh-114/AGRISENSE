@@ -1,47 +1,82 @@
-import React from 'react';
-import { Menu, Search, Bell, ChevronDown } from 'lucide-react';
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Menu, Search, Moon, Sun, User } from 'lucide-react'
+import { useFarm } from '../farmContext'
+import { navItems } from '../navigation'
 
 export default function Header({ toggleSidebar }) {
+  const { name, lang, theme, t, update } = useFarm()
+  const [query, setQuery] = useState('')
+  const navigate = useNavigate()
+  const results = navItems.filter((i) => t(i.name).toLowerCase().includes(query.trim().toLowerCase()))
   return (
-    <header className="sticky top-0 z-10 bg-white border-b border-slate-200 px-4 md:px-8 py-3 flex items-center justify-between">
-      <div className="flex items-center gap-4 flex-1">
-        <button 
-          onClick={toggleSidebar}
-          className="p-2 -ml-2 rounded-lg text-slate-500 hover:bg-slate-100 lg:hidden"
-        >
-          <Menu className="w-6 h-6" />
-        </button>
-        
-        <div className="relative max-w-md w-full hidden sm:block">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-          <input 
-            type="text" 
-            placeholder="Search anything..." 
-            className="w-full pl-10 pr-4 py-2 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-primary-500 focus:bg-white transition-all text-sm outline-none"
-          />
-        </div>
-      </div>
-      
-      <div className="flex items-center gap-4 md:gap-6">
-        <button className="relative p-2 text-slate-500 hover:bg-slate-100 rounded-full transition-colors">
-          <Bell className="w-5 h-5" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white"></span>
-        </button>
-        
-        <div className="flex items-center gap-3 cursor-pointer hover:bg-slate-50 p-1.5 pr-3 rounded-full transition-colors">
-          <img 
-            src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=100&h=100" 
-            alt="User avatar" 
-            className="w-9 h-9 rounded-full object-cover"
-          />
-          <div className="hidden md:block">
-            <p className="text-sm font-semibold text-slate-800">Divyansh Saini</p>
-            <p className="text-xs text-slate-500 flex items-center gap-1">
-              Farmer <ChevronDown className="w-3 h-3" />
-            </p>
+    <header className="sticky top-0 z-10 bg-white border-b border-slate-200 px-4 md:px-8 py-3 flex items-center justify-between gap-3">
+      <button
+        aria-label="Open menu"
+        onClick={toggleSidebar}
+        className="p-2 -ml-2 rounded-lg text-slate-500 hover:bg-slate-100 lg:hidden"
+      >
+        <Menu />
+      </button>
+      <span className="sm:hidden font-bold text-primary-700">AGRISENSE</span>
+      <form
+        className="relative max-w-md w-full hidden sm:block"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (results.length) {
+            navigate(results[0].path)
+            setQuery('')
+          }
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setQuery('')
+        }}
+      >
+        <Search className="absolute left-3 top-2.5 w-5 h-5 text-slate-400" />
+        <input
+          type="search"
+          aria-label="Search pages"
+          placeholder={t('Search pages')}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="w-full pl-10 pr-4 py-2 bg-slate-50 rounded-xl text-sm"
+        />
+        {query && (
+          <div className="absolute bg-white rounded-lg shadow-lg border border-slate-200 w-full mt-1">
+            {results.map((i) => (
+              <Link
+                key={i.path}
+                className="block p-2 hover:bg-primary-50"
+                to={i.path}
+                onClick={() => setQuery('')}
+              >
+                {t(i.name)}
+              </Link>
+            ))}
+            {!results.length && <p className="p-3">No matching page</p>}
           </div>
-        </div>
+        )}
+      </form>
+      <div className="flex items-center gap-3 md:gap-5 shrink-0">
+        <button
+          className="font-semibold text-sm text-primary-700"
+          onClick={() => update({ lang: lang === 'en' ? 'hi' : 'en' })}
+        >
+          {lang === 'en' ? 'हिन्दी' : 'English'}
+        </button>
+        <button
+          aria-label="Toggle theme"
+          onClick={() => update({ theme: theme === 'light' ? 'dark' : 'light' })}
+        >
+          {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
+        </button>
+        <Link to="/profile" aria-label="Profile" className="flex items-center gap-2">
+          <User className="w-9 h-9 rounded-full p-2 bg-primary-50 text-primary-700" />
+          <span className="hidden md:block text-sm font-semibold text-slate-800 truncate max-w-32">
+            {name || t('Farmer')}
+          </span>
+        </Link>
       </div>
     </header>
-  );
+  )
 }

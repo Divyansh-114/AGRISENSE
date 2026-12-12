@@ -22,3 +22,13 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+.vercel
+.env*
+
+!.env.example
+.local/
+models/
+playwright-report/
+test-results/
+*.pem
+*.key

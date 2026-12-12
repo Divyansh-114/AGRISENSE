@@ -1,54 +1,39 @@
-# API Integration Documentation
+# AGRISENSE API
 
-This document outlines the service layer integration points for the AGRISENSE React application.
+The live base is [https://agrisense-two-fawn.vercel.app/api](https://agrisense-two-fawn.vercel.app/api/health). Vite mounts the same handler during development and preview. Browser requests stay on the application's origin and need no sign-in. Each successful response has a `data` property. Errors contain a public `message` and a non-2xx status. Requests to providers are server-side and use fixed HTTPS hosts.
 
-## Base URL
-All API requests use `import.meta.env.VITE_API_BASE_URL` as the prefix.
+| Method | Path | Input and result |
+| --- | --- | --- |
+| GET | `/health` | Routing and function liveness. Does not probe dependencies. |
+| GET | `/weather?location=Kanpur` | Indian city. Returns matched city, current model estimate, forecast for seven dates, precipitation and summary in IST. |
+| GET | `/market/prices`, `/market/history` | Optional `state`, `crop`, exact `market` and `days` (7, 30, 90, 365). Both return current row, market list and series. `summary=1` skips history. |
+| GET | `/fertilizers/prices` | Dated national references, bag size, caveats and source links. |
+| GET | `/news?lang=hi` | Headlines with publisher links and publication timestamps. English by default. |
+| GET | `/schemes` | Official service directory. Verify current eligibility at the linked portal. |
+| GET | `/sensors/9` | One public ThingSpeak channel. Returns published labels, raw readings and original timestamp. Channel 9 is a public example independent of the user's farm. |
+| POST | `/recommendations` | JSON numeric fields in the table below. Returns counts, comparison crop and empirical ranges. |
+| POST | `/recommendations/analyze` | Same fields plus a lowercase `crop` from the first response's `crops` array. |
+| POST | `/disease/detect` | Multipart body with exactly one field named `image`. Outputs ordered top three class scores and model ID. |
+| POST | `/chatbot/message?lang=en` | JSON with `message` (2–350 characters, up to 160 tokens for MiniLM) and optional Indian city `location`. Returns text and a source or tool link. Each question stands alone. |
 
-## Authentication
-Authentication is managed via `authService.js`. A bearer token should be passed in headers, managed within `apiClient.js`.
+## Crop inputs
 
-## Environment Variables
-- `VITE_API_BASE_URL`: URL to the backend API (e.g., `http://localhost:3000/api`)
-- `VITE_USE_MOCK_DATA`: Set to `'true'` to bypass backend calls and use local mock data.
+| Field order | Meaning |
+| --- | --- |
+| N, P, K | Dataset nutrient ratios. Do not substitute a mass per area. |
+| temperature | Air temperature in °C |
+| humidity | Relative humidity in percent |
+| ph | Soil pH |
+| rainfall | Millimetres. The source omits the accumulation period. |
 
-## Endpoints
+The API rejects missing, non-numeric and out-of-range inputs. It divides each difference by that column's full observed range and sorts records by squared Euclidean distance. The most frequent label among the nearest 15 rows wins. Ties use the nearest matching row. Counts describe the dataset neighborhood. They cannot estimate probability of a successful harvest, agronomic requirements or local yield.
 
-### 1. Auth Service
-- `POST /api/auth/login`: Authenticates a user.
-- `POST /api/auth/logout`: Logs out a user.
-- `GET /api/auth/me`: Retrieves current logged-in user.
-- `POST /api/auth/register`: Registers a new user.
+## Safeguards
 
-### 2. Sensor Service
-- `GET /api/sensors`: Fetches all sensors.
-- `GET /api/sensors/:sensorId`: Fetches details of a specific sensor.
-- `GET /api/sensors/:sensorId/data`: Fetches latest data metrics for a specific sensor (pH, moisture, etc.).
-- `POST /api/sensors`: Registers a new sensor node.
+- Image size is capped at 4,000,000 bytes. JPEG or PNG only, minimum 96 pixels on both axes, 16 million pixels maximum. Sharp checks declared format against decoded metadata, rejects malformed input and normalizes EXIF orientation. Image buffers are used for the request only.
+- JSON is limited to 8 KiB. Unsupported media, malformed input and oversized requests return 4xx responses. The hosting platform may reject the body before the handler.
+- A bounded in-memory limiter allows 12 inference posts, 12 crop comparisons and 100 reads per client IP per minute per warm instance. It resets on cold starts and is independent across instances. A deployment-wide quota needs shared storage or edge rate limiting.
+- Outbound calls have timeouts. Identical reads share a promise and expire after 60 seconds for sensors, 15 minutes for weather and 30 minutes for news and prices. Failed reads are not cached. History can be empty even when price rows are available.
+- No arbitrary external URLs, browser tokens or public write access to channels. The service stores no accounts. Preferences and channel IDs are local to each browser.
 
-### 3. Crop Recommendation Service
-- `GET /api/recommendations/:sensorId`: Fetches crop recommendations based on sensor data.
-- `POST /api/recommendations/analyze`: Analyzes an alternative crop for a specific sensor environment.
-
-### 4. Disease Detection Service
-- `POST /api/disease/detect`: Uploads an image (multipart/form-data) to detect plant diseases.
-
-### 5. Chatbot Service
-- `POST /api/chatbot/message`: Sends a message to the AI chatbot and retrieves the response.
-
-### 6. Weather Service
-- `GET /api/weather?location={location}`: Retrieves current weather and forecast for a given location.
-
-### 7. Market Price Service
-- `GET /api/market/prices?crop={crop}&location={location}`: Retrieves current market prices.
-- `GET /api/market/history?crop={crop}&location={location}&range={range}`: Retrieves historical market prices.
-
-### 8. Fertilizer Service
-- `GET /api/fertilizers/prices?location={location}`: Fetches fertilizer prices for a region.
-- `GET /api/fertilizers/:fertilizerId`: Retrieves details for a specific fertilizer.
-
-### 9. News Service
-- `GET /api/news`: Retrieves agriculture-related news.
-
-### 10. Scheme Service
-- `GET /api/schemes`: Retrieves government agricultural schemes.
+The original frontend's mock authentication, dummy device registration and fabricated replies have no production counterparts. The previous service layer remains available on the [backup branch](https://github.com/Divyansh-114/AGRISENSE/tree/codex/backup-before-production-20261212).

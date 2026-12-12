@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
   --font-sans: 'Inter', sans-serif;
@@ -32,4 +32,113 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background-color: #cbd5e1; /* slate-300 */
+}
+
+@theme {
+  --color-primary-200: #bbf7d0;
+  --color-primary-300: #86efac;
+  --color-primary-400: #4ade80;
+  --color-primary-800: #166534;
+}
+
+@layer base {
+  h1 {
+    @apply text-xl font-bold text-slate-800;
+  }
+  button,
+  summary,
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+    opacity: 0.65;
+  }
+  :focus-visible {
+    outline: 3px solid #22c55e;
+    outline-offset: 2px;
+  }
+  label {
+    @apply block font-medium text-sm;
+  }
+  main {
+    overflow-wrap: anywhere;
+  }
+  section,
+  label,
+  input,
+  select,
+  fieldset {
+    min-width: 0;
+  }
+}
+@layer components {
+  .panel {
+    @apply min-w-0 rounded-2xl bg-white p-5 sm:p-6 border border-slate-200 shadow-sm;
+  }
+  .action {
+    @apply bg-primary-700 hover:bg-primary-800 text-white font-semibold px-5 py-3 rounded-xl text-sm;
+  }
+  .link {
+    @apply text-primary-700 hover:underline text-sm font-semibold;
+  }
+  .muted {
+    @apply text-sm text-slate-500 leading-relaxed;
+  }
+  .control {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-800;
+  }
+  .farm-table {
+    @apply w-full text-sm text-left min-w-[530px];
+  }
+  .farm-table th {
+    @apply bg-slate-50 text-slate-600;
+  }
+  .farm-table td,
+  .farm-table th {
+    @apply border-b border-slate-100 p-4;
+  }
+}
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --color-slate-50: #0e1828;
+  --color-slate-100: #233449;
+  --color-slate-200: #304359;
+  --color-slate-300: #516580;
+  --color-slate-400: #9aaec5;
+  --color-slate-500: #aec0d4;
+  --color-slate-600: #c8d5e5;
+  --color-slate-700: #dae5f1;
+  --color-slate-800: #f0f6ff;
+  --color-primary-50: #0c342c;
+  --color-primary-100: #1c4938;
+  --color-primary-200: #255c42;
+  --color-background: #0c1421;
+  --color-red-600: #ff928e;
+  --color-blue-50: #172c42;
+  --color-blue-100: #204161;
+  --color-blue-900: #d2eaff;
+}
+html[data-theme='dark'] body {
+  color: var(--color-slate-800);
+}
+html[data-theme='dark'] :is(.panel, .control, .bg-white) {
+  background-color: #162336;
+}
+html[data-theme='dark'] :is(.link, .text-primary-600, .text-primary-700) {
+  color: #75e4a1;
+}
+html[data-theme='dark'] .text-primary-100 {
+  color: #dcfce7;
+}
+html[data-theme='dark'] .recharts-default-tooltip {
+  color: #24354a;
+}
+@media (max-width: 420px) {
+  main .p-8 {
+    padding: 1rem;
+  }
+  main .p-6 {
+    padding: 1rem;
+  }
 }
